@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Calculadora IRRF 2026</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <h1>Calculadora IRRF 2026</h1>
+      <p>Lei nº 15.270 de 26/11/2025 - Vigência Jan/2026</p>
+    </header>
+
+    <section class="card">
+      <h2>Entradas</h2>
+      <div class="form-row">
+        <div><div class="label">Base de cálculo (Salário)</div><input class="input" id="base" type="number" step="0.01" value="0"></div>
+        <div><div class="label">Dependentes</div><input class="input" id="qtdDep" type="number" value="0"></div>
+      </div>
+      <div class="form-row">
+        <div><div class="label">Dedução p/ Dep. (R$)</div><input class="input" id="deducaoDep" type="number" step="0.01" value="189.59"></div>
+        <div><div class="label">Teto INSS (R$)</div><input class="input" id="inssTeto" type="number" step="0.01" value="988.07"></div>
+      </div>
+      <div class="form-row">
+        <div><div class="label">1/3 Abono Pecuniário</div><input class="input" id="tercoAbono" type="number" step="0.01" value="0"></div>
+        <div style="display:flex; align-items:flex-end; padding-bottom:10px;">
+          <input type="checkbox" id="inssAuto" checked> 
+          <label for="inssAuto" style="margin-left:8px; font-size:14px; color: var(--text);">Calcular INSS Automático</label>
+        </div>
+      </div>
+
+      <div id="inssManualContainer" style="display:none; margin-bottom:20px;">
+        <div class="label" style="color: var(--verde);">Valor do INSS Manual (R$)</div>
+        <input class="input" id="inssManualValue" type="number" step="0.01" style="border-color: var(--verde);">
+      </div>
+
+      <div style="display:flex; gap:10px;">
+        <button class="btn" id="btn-calc">Calcular</button>
+        <button class="btn" id="btn-reset" style="background: var(--muted);">Limpar</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Resultados</h2>
+      <div class="result">
+        <div class="kpi"><div class="title">INSS</div><div class="value" id="out-inss">—</div></div>
+        <div class="kpi"><div class="title">BASE IR 2025 (B6)</div><div class="value" id="out-base2025">—</div></div>
+        <div class="kpi"><div class="title">BASE IR DEDUÇÃO (B8)</div><div class="value" id="out-baseDed">—</div></div>
+        <div class="kpi highlight"><div class="title" style="color: white;">VALOR DEVIDO 2026 (B10)</div><div class="value" id="out-ir2026">—</div></div>
+      </div>
+    </section>
+
+    <section class="card memoria">
+      <div class="toggle" id="mem-toggle">[+] Ver Memória de Cálculo Detalhada</div>
+      <div id="mem-content" style="display:none; margin-top:20px;">
+        <table class="table">
+            <thead><tr><th>Etapa</th><th>Cálculo</th><th>Resultado</th></tr></thead>
+            <tbody id="mem-rows"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <table class="table" id="tbl-inss"><caption>Tabela INSS</caption><thead><tr><th>De</th><th>Até</th><th>%</th><th>Dedução</th></tr></thead><tbody></tbody></table>
+      <table class="table" id="tbl-ir2025"><caption>Tabela IRRF 2025</caption><thead><tr><th>De</th><th>Até</th><th>%</th><th>Dedução</th></tr></thead><tbody></tbody></table>
+      <table class="table" id="tbl-ir2026"><caption>Tabela IR 2026</caption><thead><tr><th>De</th><th>Até</th><th>Redutor</th><th>Índice</th></tr></thead><tbody></tbody></table>
+    </section>
+
+    <footer style="text-align:center; color:var(--muted); font-size:12px; margin-top:20px;">
+      Desenvolvido por: Ewellyn Vale | Setor: BPO de Folha de Pagamentos
+    </footer>
+  </div>
+
+  <script>
+        const CONSTANTS = {
+    "inss_brackets": [
+      {"de": 0.01, "ate": 1621.0, "aliquota": 0.075, "deducao": 0},
+      {"de": 1621.01, "ate": 2902.84, "aliquota": 0.09, "deducao": 24.32},
+      {"de": 2902.85, "ate": 4354.27, "aliquota": 0.12, "deducao": 111.41},
+      {"de": 4354.28, "ate": 8475.55, "aliquota": 0.14, "deducao": 198.49}
+    ],
+    "ir2025_brackets": [
+      {"de": 0, "ate": 2428.80, "aliquota": 0, "deducao": 0},
+      {"de": 2428.81, "ate": 2826.65, "aliquota": 7.5, "deducao": 182.16},
+      {"de": 2826.66, "ate": 3751.05, "aliquota": 15.0, "deducao": 394.16},
+      {"de": 3751.06, "ate": 4664.68, "aliquota": 22.5, "deducao": 675.49},
+      {"de": 4664.69, "ate": 999999, "aliquota": 27.5, "deducao": 908.73}
+    ],
+    "ir2026": { 
+      "indice": 0.133145, 
+      "faixas": [
+        {"de": 0.01, "ate": 5000.00, "redutor": 312.89, "mostrarIndice": false},
+        {"de": 5000.01, "ate": 7350.00, "redutor": 978.62, "mostrarIndice": true},
+        {"de": 7350.01, "ate": 999999.99, "redutor": 0.00, "mostrarIndice": false}
+      ]
+    }
+  };
+  </script>
+  <script src="script.js"></script>
+</body>
+</html>
